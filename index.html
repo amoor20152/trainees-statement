@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة وإدخال بيان المتدربين والموضوعات</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (XLSX) for reading/importing Excel files -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- ExcelJS for styled, editable Excel exports -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      @page {
+        margin: 8mm;
+      }
+      html, body {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > :not(#reportModal) {
+        display: none !important;
+      }
+      .no-print,
+      #reportModal .no-print,
+      #reportPrintArea .no-print,
+      #reportPrintArea button {
+        display: none !important;
+      }
+      #reportModal,
+      #reportModal.hidden,
+      #reportModal.report-expanded,
+      #reportModal > div,
+      #reportPrintArea,
+      #reportPrintArea .excel-sheet-wrapper,
+      #reportPrintArea .overflow-x-auto {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        transform: none !important;
+        zoom: 1 !important;
+      }
+      #reportPrintArea .rep-table-after-breakdowns {
+        page-break-before: always !important;
+        break-before: page !important;
+      }
+      #reportPrintArea table,
+      #reportPrintArea table.excel-sheet-table {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+        border-spacing: 0 !important;
+        page-break-inside: auto !important;
+        direction: rtl;
+      }
+      #reportPrintArea thead {
+        display: table-header-group !important;
+      }
+      #reportPrintArea tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: auto !important;
+      }
+      #reportPrintArea th,
+      #reportPrintArea td {
+        min-width: 0 !important;
+        white-space: normal !important;
+        word-break: normal !important;
+        overflow-wrap: anywhere !important;
+        padding: 3.5px 4px !important;
+        font-size: 7.4pt !important;
+        line-height: 1.35 !important;
+      }
+      #reportPrintArea .excel-sheet-banner {
+        border: 1pt solid #0f172a !important;
+        border-radius: 0 !important;
+        margin-bottom: 6px !important;
+      }
+      #reportPrintArea .excel-banner-title {
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        font-size: 12pt !important;
+        font-weight: 800 !important;
+        padding: 5px 8px !important;
+        text-align: center !important;
+      }
+      #reportPrintArea .excel-banner-sub {
+        background-color: #e2e8f0 !important;
+        color: #1e293b !important;
+        font-size: 8pt !important;
+        font-weight: 700 !important;
+        padding: 3.5px 8px !important;
+        text-align: center !important;
+      }
+      #reportPrintArea th {
+        position: static !important;
+        background-color: #0f172a !important;
+        color: #ffffff !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+        font-size: 7.6pt !important;
+        font-weight: 800 !important;
+        padding: 4.5px 4px !important;
+        border: 0.75pt solid #0f172a !important;
+      }
+      #reportPrintArea td {
+        vertical-align: middle !important;
+        border: 0.75pt solid #64748b !important;
+      }
+      #reportPrintArea tr.excel-row-even td {
+        background-color: #f8fafc !important;
+      }
+      #reportPrintArea tr.excel-row-odd td {
+        background-color: #ffffff !important;
+      }
+      #reportPrintArea td.excel-align-center,
+      #reportPrintArea td.excel-align-center .rep-cell-text {
+        text-align: center !important;
+      }
+      #reportPrintArea td.excel-cell-project,
+      #reportPrintArea td.excel-cell-project span {
+        background-color: #eef2ff !important;
+        color: #4338ca !important;
+        font-weight: 700 !important;
+      }
+      #reportPrintArea .rep-print-page-footer {
+        display: block !important;
+        margin-top: 8px !important;
+        padding-top: 5px !important;
+        border-top: 0.75pt solid #cbd5e1 !important;
+        text-align: center !important;
+        font-size: 8pt !important;
+        font-weight: 700 !important;
+        color: #334155 !important;
+      }
+      #reportPrintArea .rep-print-page-footer .rep-page-num::after {
+        content: counter(page);
+      }
+      #reportPrintArea .rep-print-page-footer .rep-pages-total::after {
+        content: counter(pages);
+      }
+    }
+    .rep-print-page-footer {
+      display: none;
+    }
+    #reportModal .excel-sheet-wrapper {
+      max-height: 74vh;
+      overflow: auto;
+    }
+    #reportModal.report-expanded {
+      padding: 0 !important;
+    }
+    #reportModal.report-expanded > div {
+      max-width: 100vw !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+    }
+    #reportModal.report-expanded .excel-sheet-wrapper {
+      max-height: calc(100vh - 150px) !important;
+    }
+    #reportModal .excel-sheet-table {
+      font-size: 0.95rem !important;
+    }
+    #reportModal .excel-sheet-table th {
+      font-size: 0.95rem !important;
+      padding: 0.75rem 0.7rem !important;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    #reportModal .excel-sheet-table td {
+      padding: 0.7rem 0.7rem !important;
+      line-height: 1.6 !important;
+    }
+    #recordsTableSection.table-expanded {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 45 !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100vw !important;
+      height: 100vh !important;
+    }
+    #recordsTableSection.table-expanded #recordsTableScrollWrap {
+      flex: 1 1 auto !important;
+      max-height: none !important;
+      height: 100% !important;
+    }
+
+    .custom-scrollbar,
+    #recordsTableScrollWrap,
+    #reportModal .excel-sheet-wrapper,
+    #reportPrintArea {
+      scrollbar-width: auto !important;
+      scrollbar-color: #475569 #e2e8f0 !important;
+      overflow-x: scroll !important;
+    }
+    .custom-scrollbar::-webkit-scrollbar,
+    #recordsTableScrollWrap::-webkit-scrollbar,
+    #reportModal .excel-sheet-wrapper::-webkit-scrollbar,
+    #reportPrintArea::-webkit-scrollbar {
+      height: 14px !important;
+      width: 12px !important;
+      display: block !important;
+      -webkit-appearance: none !important;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track,
+    #recordsTableScrollWrap::-webkit-scrollbar-track,
+    #reportModal .excel-sheet-wrapper::-webkit-scrollbar-track,
+    #reportPrintArea::-webkit-scrollbar-track {
+      background: #e2e8f0 !important;
+      border-radius: 6px !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb,
+    #recordsTableScrollWrap::-webkit-scrollbar-thumb,
+    #reportModal .excel-sheet-wrapper::-webkit-scrollbar-thumb,
+    #reportPrintArea::-webkit-scrollbar-thumb {
+      background: #475569 !important;
+      border-radius: 6px !important;
+      border: 2px solid #e2e8f0 !important;
+      min-height: 36px !important;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+    #recordsTableScrollWrap::-webkit-scrollbar-thumb:hover,
+    #reportModal .excel-sheet-wrapper::-webkit-scrollbar-thumb:hover,
+    #reportPrintArea::-webkit-scrollbar-thumb:hover {
+      background: #1e293b !important;
+    }
+    .custom-scrollbar::-webkit-scrollbar-corner,
+    #recordsTableScrollWrap::-webkit-scrollbar-corner,
+    #reportModal .excel-sheet-wrapper::-webkit-scrollbar-corner {
+      background: #e2e8f0 !important;
+    }
+  </style>
+  <style id="dynamicPrintPageStyle">
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-l from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="w-full max-w-[1920px] mx-auto px-3 sm:px-5 lg:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-600/30 border border-blue-400/30 p-2.5 rounded-xl">
+          <svg class="w-7 h-7 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">نظام إدخال وإدارة بيان المتدربين</h1>
+          <div class="flex flex-wrap items-center gap-2 mt-0.5">
+            <p class="text-xs text-blue-200/80">مزامنة سحابية لحظية (Firebase) + كاش محلي</p>
+            <span id="cloudSyncBadge" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span>جاري الاتصال بالسحابة...</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="text" id="teamActorInput" placeholder="اسم المدخل (اختياري)" title="يُحفظ مع التعديلات في السحابة"
+          class="bg-slate-800/90 border border-slate-600 text-white placeholder-slate-400 text-xs px-3 py-2 rounded-lg w-36 focus:border-blue-400 outline-none" />
+
+        <button type="button" onclick="syncLocalToCloudNow()" class="inline-flex items-center gap-1.5 bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold px-3 py-2 rounded-lg transition shadow-sm" title="رفع البيانات المحلية الحالية إلى Firebase">
+          <span>مزامنة الكل الآن</span>
+        </button>
+
+        <button onclick="openReportModal()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition shadow-sm">
+          <span>إنشاء تقرير</span>
+        </button>
+
+        <label class="cursor-pointer inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition shadow-sm">
+          <span>استيراد ملف Excel</span>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(event)" />
+        </label>
+
+        <button onclick="exportToExcel()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm">
+          <span>تصدير Excel منسق (.xlsx)</span>
+        </button>
+
+        <button onclick="exportTableToWord()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition shadow-sm">
+          <span>تصدير Word بالعرض (.doc)</span>
+        </button>
+
+        <button onclick="exportBackupJson()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-semibold px-3 py-2 rounded-lg transition shadow-sm" title="حفظ نسخة احتياطية JSON">
+          <span>نسخة JSON</span>
+        </button>
+
+        <label class="cursor-pointer inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 text-xs font-semibold px-3 py-2 rounded-lg transition shadow-sm" title="استعادة نسخة احتياطية JSON">
+          <span>استعادة JSON</span>
+          <input type="file" id="jsonBackupInput" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="w-full max-w-[1920px] mx-auto px-3 sm:px-5 lg:px-6 py-5 flex-1 space-y-6">
+    <!-- Stats Row -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-semibold">إجمالي سجلات المتدربين</p>
+          <p id="statTotal" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">#</div>
+      </div>
+
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-semibold">إجمالي الدول المشاركة</p>
+          <p id="statCountries" class="text-2xl font-extrabold text-blue-700 mt-1">0</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">🌐</div>
+      </div>
+
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-semibold">إجمالي الموضوعات</p>
+          <p id="statPrograms" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">📚</div>
+      </div>
+    </div>
+
+    <!-- Data Entry Form Card -->
+    <section id="formSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-visible transition-all">
+      <div id="formHeaderBar" class="bg-slate-50 border-b border-slate-200 px-6 py-4 rounded-t-2xl flex flex-wrap items-center justify-between gap-2 transition-colors">
+        <div class="flex items-center gap-2.5">
+          <span id="formAccentBar" class="w-2.5 h-6 bg-blue-600 rounded-full transition-colors"></span>
+          <div>
+            <h2 id="formTitle" class="text-base sm:text-lg font-bold text-slate-800">إضافة سجل جديد في بيان المتدربين</h2>
+            <p id="formEditHint" class="hidden text-xs font-semibold text-amber-700 mt-0.5">أنت الآن في وضع التعديل المباشر — عدّل الحقول المطلوبة ثم اضغط "حفظ التعديلات" أو "إلغاء التعديل".</p>
+          </div>
+        </div>
+        <button type="button" onclick="resetForm()" class="text-xs text-slate-500 hover:text-slate-800 underline font-medium">
+          تفريغ الحقول
+        </button>
+      </div>
+
+      <form id="traineeForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-6">
+        <input type="hidden" id="editIndex" value="-1" />
+
+        <div class="space-y-4">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+            <span class="text-xs font-extrabold text-blue-800 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md">أولاً</span>
+            <h3 class="text-sm font-bold text-slate-800">بيانات البرنامج التدريبي والموعد والكود</h3>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-12 relative form-field-autocomplete-wrapper">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-sm font-bold text-slate-700">النشاط</label>
+                <span class="text-[10px] font-bold text-blue-600">تعبئة تلقائية</span>
+              </div>
+              <div class="relative flex items-center">
+                <input type="text" id="activityType" autocomplete="off"
+                  oninput="handleFormFieldAutocomplete(this, 'activityType')"
+                  onfocus="handleFormFieldAutocomplete(this, 'activityType')"
+                  onclick="handleFormFieldAutocomplete(this, 'activityType')"
+                  placeholder="اختر من القائمة أو اكتب النشاط..."
+                  class="w-full rounded-lg border border-slate-300 pl-9 pr-3.5 py-3 text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                <button type="button" onclick="toggleDropdownArrow(this, 'activityType')" tabindex="-1" title="فتح قائمة الأنشطة"
+                  class="dropdown-arrow-btn absolute left-2 text-slate-500 hover:text-blue-700 p-1 rounded transition">▾</button>
+              </div>
+              <div class="form-field-suggestions hidden absolute right-0 left-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-2xl z-40 max-h-60 overflow-y-auto custom-scrollbar"></div>
+            </div>
+
+            <div class="md:col-span-9 relative form-field-autocomplete-wrapper">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-sm font-bold text-slate-700">
+                  الموضوع / النشاط <span class="text-rose-500">*</span>
+                </label>
+                <span class="text-[10px] font-bold text-blue-600">تعبئة تلقائية</span>
+              </div>
+              <div class="relative flex items-center">
+                <input type="text" id="activityName" required autocomplete="off"
+                  oninput="handleFormFieldAutocomplete(this, 'activityName')"
+                  onfocus="handleFormFieldAutocomplete(this, 'activityName')"
+                  onclick="handleFormFieldAutocomplete(this, 'activityName')"
+                  placeholder="اختر من القائمة أو ابحث في الموضوعات..."
+                  class="w-full rounded-lg border border-slate-300 pl-9 pr-3.5 py-3 text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                <button type="button" onclick="toggleDropdownArrow(this, 'activityName')" tabindex="-1" title="فتح قائمة الموضوعات"
+                  class="dropdown-arrow-btn absolute left-2 text-slate-500 hover:text-blue-700 p-1 rounded transition">▾</button>
+              </div>
+              <div class="form-field-suggestions hidden absolute right-0 left-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-2xl z-40 max-h-60 overflow-y-auto custom-scrollbar"></div>
+            </div>
+
+            <div class="md:col-span-3 relative form-field-autocomplete-wrapper">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-sm font-bold text-slate-700">كود</label>
+                <span class="text-[10px] font-bold text-blue-600">تلقائي</span>
+              </div>
+              <input type="text" id="projectNumber" autocomplete="off"
+                oninput="sanitizeCodeInput(this); handleFormFieldAutocomplete(this, 'projectNumber')"
+                onfocus="handleFormFieldAutocomplete(this, 'projectNumber')"
+                placeholder="حروف وأرقام فقط — مثال: EGY6024"
+                class="w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm uppercase focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+              <datalist id="projectsDatalist"></datalist>
+              <div class="form-field-suggestions hidden absolute right-0 left-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-2xl z-40 max-h-60 overflow-y-auto custom-scrollbar"></div>
+            </div>
+
+            <div class="md:col-span-12 bg-slate-50/80 border border-slate-200 rounded-xl p-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-bold text-slate-700">تاريخ البدء <span class="text-[11px] font-normal text-slate-500">(D/M/YYYY)</span></label>
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="openDatePickerFor('startDate')" class="text-xs text-emerald-700 hover:text-emerald-900 font-semibold">اختيار من التقويم</button>
+                      <button type="button" onclick="toggleDateMode('startDate')" class="text-xs text-blue-600 hover:text-blue-800 font-semibold">تبديل (نص حر)</button>
+                    </div>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="text" id="startDate" inputmode="numeric" dir="ltr" placeholder="D/M/YYYY"
+                      oninput="handleDDMMYYYYInput(this)" onblur="finalizeDDMMYYYYInput(this)"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold tracking-wider text-center focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                    <input type="date" id="startDatePicker" onchange="applyPickerToField('startDate', this.value)" class="sr-only" tabindex="-1" />
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-bold text-slate-700">تاريخ الإنتهاء <span class="text-[11px] font-normal text-slate-500">(D/M/YYYY)</span></label>
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="openDatePickerFor('endDate')" class="text-xs text-emerald-700 hover:text-emerald-900 font-semibold">اختيار من التقويم</button>
+                      <button type="button" onclick="toggleDateMode('endDate')" class="text-xs text-blue-600 hover:text-blue-800 font-semibold">تبديل (نص حر)</button>
+                    </div>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="text" id="endDate" inputmode="numeric" dir="ltr" placeholder="D/M/YYYY"
+                      oninput="handleDDMMYYYYInput(this)" onblur="finalizeDDMMYYYYInput(this)"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold tracking-wider text-center focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                    <input type="date" id="endDatePicker" onchange="applyPickerToField('endDate', this.value)" class="sr-only" tabindex="-1" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-blue-800 bg-white border border-blue-200 px-2 py-0.5 rounded-md">ثانياً</span>
+                <h3 class="text-sm font-bold text-blue-950">بيانات المتدربين والجنسية وجهات العمل وتحت اشراف</h3>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">اكتب أول حروف من اسم المتدرب ليظهر لك مباشرة مع تعبئة جهة عمله تلقائياً</p>
+            </div>
+            <button type="button" id="addTraineeBtn" onclick="addTraineeBlock()"
+              class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shadow-sm">
+              <span>+ إضافة متدرب آخر لنفس البرنامج</span>
+            </button>
+          </div>
+          <div id="traineesContainer" class="space-y-4"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
+          <button type="button" id="cancelEditBtn" onclick="resetForm()" class="hidden px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50 transition">
+            إلغاء التعديل
+          </button>
+          <button type="submit" id="submitBtn" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-blue-900 text-white text-sm font-bold px-6 py-2.5 rounded-lg transition shadow-md">
+            <span id="submitBtnText">حفظ وإضافة للجدول</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Datalists -->
+    <datalist id="activityTypesList"></datalist>
+    <datalist id="countriesList"></datalist>
+    <datalist id="workplacesList"></datalist>
+    <datalist id="proceduresList"></datalist>
+
+    <!-- Data Table Section -->
+    <section id="recordsTableSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all">
+      <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="w-2.5 h-6 bg-emerald-600 rounded-full"></span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800">سجل بيان المتدربين المدخل</h2>
+          <span id="filteredCountBadge" class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-0.5 rounded-full">0 سجل</span>
+          <div class="inline-flex items-center bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm">
+            <button type="button" onclick="adjustTableZoom(-10)" class="px-2 py-1.5 text-xs font-extrabold text-slate-700 hover:bg-slate-100 transition">-</button>
+            <button type="button" id="tblZoomLabel" onclick="resetTableZoom()" class="px-2.5 py-1.5 text-xs font-extrabold text-emerald-800 bg-emerald-50/70 hover:bg-emerald-100 border-x border-slate-200 transition">100%</button>
+            <button type="button" onclick="adjustTableZoom(10)" class="px-2 py-1.5 text-xs font-extrabold text-slate-700 hover:bg-slate-100 transition">+</button>
+          </div>
+          <button type="button" id="toggleTableExpandBtn" onclick="toggleTableFullView()"
+            class="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-300 hover:border-indigo-300 px-3 py-1.5 rounded-lg transition">
+            <span id="toggleTableExpandText">تكبير السجل (ملء الشاشة)</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-[27rem] table-search-dropdown-wrapper">
+            <div class="relative flex items-center bg-white border border-slate-300 rounded-lg focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+              <select id="searchFieldSelect" onchange="handleTableSearchFieldChange(this.value)"
+                class="bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs py-2 pr-2.5 pl-2 border-l border-slate-300 rounded-r-lg outline-none cursor-pointer shrink-0 max-w-[140px]">
+                <option value="all">كل الخانات</option>
+                <option value="activityType">النشاط</option>
+                <option value="activityName">الموضوع</option>
+                <option value="startDate">تاريخ البدء</option>
+                <option value="endDate">تاريخ الإنتهاء</option>
+                <option value="projectNumber">كود</option>
+                <option value="traineeName">إسم المتدرب</option>
+                <option value="country">الجنسية</option>
+                <option value="workplace">الجهة</option>
+                <option value="procedure">تحت اشراف</option>
+              </select>
+              <div class="relative flex-1 flex items-center min-w-0">
+                <input type="text" id="searchInput" autocomplete="off"
+                  oninput="handleTableSearchInput(this)" onfocus="handleTableSearchInput(this)"
+                  placeholder="اختر من القائمة أو اكتب للبحث..."
+                  class="w-full bg-transparent pr-7 pl-12 py-2 text-xs sm:text-sm outline-none min-w-0" />
+                <button type="button" id="clearTableSearchBtn" onclick="clearTableSearch()" class="hidden text-[12px] font-bold text-slate-500 hover:text-rose-600 px-1 py-0.5 rounded transition">×</button>
+                <button type="button" onclick="toggleTableSearchDropdown()" class="text-slate-600 hover:text-blue-700 px-1.5 py-1 rounded transition">▾</button>
+              </div>
+            </div>
+            <div id="tableSearchDropdown" class="hidden absolute right-0 left-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-2xl z-50 max-h-72 overflow-y-auto custom-scrollbar"></div>
+          </div>
+
+          <button onclick="clearAllRecords()" class="text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 font-bold px-3 py-2 rounded-lg transition">
+            مسح الكل
+          </button>
+        </div>
+      </div>
+
+      <div id="recordsTableScrollWrap" class="overflow-x-auto custom-scrollbar max-h-[75vh] min-h-[460px]">
+        <table class="w-full text-right border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-800 text-white sticky top-0 z-10">
+            <tr>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 w-10 text-center">#</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[140px]">النشاط</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[220px]">الموضوع</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[115px]">تاريخ البدء</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[115px]">تاريخ الإنتهاء</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[125px]">كود</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[170px]">إسم المتدرب</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[110px]">الجنسية</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[180px]">الجهة</th>
+              <th class="py-3 px-3 font-bold border-l border-slate-700 min-w-[160px]">تحت اشراف</th>
+              <th class="py-3 px-3 font-bold text-center min-w-[165px]">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quick Edit Modal & Report Modal & Batch Modal (نفس بنيتك الأصلية) -->
+  <div id="quickEditModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl border border-amber-300 overflow-hidden my-4">
+      <div class="bg-amber-50 border-b border-amber-200 px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="quickEditTitle" class="text-base sm:text-lg font-extrabold text-amber-950">تعديل سريع لسجل المتدرب</h3>
+          <p class="text-xs text-amber-800">عدّل أي حقل في السجل ثم اضغط «حفظ التعديلات»</p>
+        </div>
+        <button type="button" onclick="closeQuickEditModal()" class="text-amber-900 hover:bg-amber-100 p-2 rounded-lg transition">✕</button>
+      </div>
+      <form id="quickEditForm" onsubmit="saveQuickEdit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="qeIndex" value="-1" />
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-4">
+            <label class="block text-xs font-bold text-slate-700 mb-1">النشاط</label>
+            <input type="text" id="qeActivityType" autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 outline-none" />
+          </div>
+          <div class="md:col-span-8">
+            <label class="block text-xs font-bold text-slate-700 mb-1">الموضوع <span class="text-rose-500">*</span></label>
+            <input type="text" id="qeActivityName" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 outline-none" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ البدء</label>
+            <input type="text" id="qeStartDate" inputmode="numeric" dir="ltr" placeholder="D/M/YYYY" oninput="handleDDMMYYYYInput(this)" onblur="finalizeDDMMYYYYInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-center focus:border-amber-500 outline-none" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الإنتهاء</label>
+            <input type="text" id="qeEndDate" inputmode="numeric" dir="ltr" placeholder="D/M/YYYY" oninput="handleDDMMYYYYInput(this)" onblur="finalizeDDMMYYYYInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-center focus:border-amber-500 outline-none" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">كود</label>
+            <input type="text" id="qeProjectNumber" autocomplete="off" oninput="sanitizeCodeInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 outline-none" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">الجنسية <span class="text-rose-500">*</span></label>
+            <input type="text" id="qeCountry" autocomplete="off" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 outline-none" />
+          </div>
+          <div class="md:col-span-6">
+            <label class="block text-xs font-bold text-slate-700 mb-1">إسم المتدرب <span class="text-rose-500">*</span></label>
+            <div class="flex items-stretch gap-2">
+              <select id="qeTraineeTitle" dir="ltr" class="shrink-0 w-[74px] rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold text-slate-800">
+                <option value="">—</option><option value="MR">MR</option><option value="MS">MS</option>
+              </select>
+              <input type="text" id="qeTraineeName" required class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 outline-none" />
+            </div>
+          </div>
+          <div class="md:col-span-12 relative workplace-autocomplete-wrapper">
+            <label class="block text-xs font-bold text-slate-700 mb-1">الجهة</label>
+            <input type="text" id="qeWorkplace" autocomplete="off" oninput="handleWorkplaceInput(this)" onfocus="handleWorkplaceInput(this, true)" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:border-amber-500 outline-none" />
+            <div class="workplace-suggestions hidden absolute right-0 left-0 top-full mt-1 bg-white border border-amber-300 rounded-xl shadow-2xl z-50 max-h-60 overflow-y-auto custom-scrollbar"></div>
+          </div>
+          <div class="md:col-span-12">
+            <label class="block text-xs font-bold text-slate-700 mb-1">تحت اشراف</label>
+            <div id="qeProcedureBox" class="relative form-field-autocomplete-wrapper">
+              <div id="qeProcedureWidgetHost"></div>
+              <div class="form-field-suggestions hidden absolute right-0 left-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-2xl z-[70] max-h-48 overflow-y-auto custom-scrollbar"></div>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeQuickEditModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold">حفظ التعديلات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Report Modal -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm overflow-y-auto p-1 sm:p-2">
+    <div class="w-full max-w-[98vw] mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-1 flex flex-col max-h-[96vh]">
+      <div class="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <h2 class="text-base sm:text-lg font-bold">إعداد وطباعة تقرير بيان المتدربين</h2>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleReportFullView()" class="text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg">
+            <span id="toggleReportExpandText">تكبير التقرير</span>
+          </button>
+          <button onclick="closeReportModal()" class="text-slate-300 hover:text-white bg-slate-800 px-3 py-2 rounded-lg">✕</button>
+        </div>
+      </div>
+      <div class="bg-slate-50 border-b border-slate-200 p-4 sm:px-6 space-y-3 no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">عنوان التقرير</label>
+            <input type="text" id="repTitleInput" oninput="generateReportContent()" value="تقرير بيان المتدربين والموضوعات" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-indigo-800 mb-1">بند الكود</label>
+            <input type="text" id="repFilterProject" list="repProjectsDatalist" oninput="generateReportContent()" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs sm:text-sm" />
+            <datalist id="repProjectsDatalist"></datalist>
+          </div>
+          <div class="relative rep-trainee-autocomplete-wrapper">
+            <label class="block text-xs font-bold text-indigo-800 mb-1">تصفية باسم المتدرب</label>
+            <input type="text" id="repFilterTrainee" autocomplete="off" oninput="handleReportTraineeInput(this); generateReportContent();" onfocus="handleReportTraineeInput(this)" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs sm:text-sm" />
+            <div id="repTraineeSuggestions" class="hidden absolute right-0 left-0 top-full mt-1 bg-white border border-indigo-300 rounded-xl shadow-2xl z-50 max-h-60 overflow-y-auto custom-scrollbar"></div>
+            <datalist id="repTraineesDatalist"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-800 mb-1">الفترة من تاريخ</label>
+            <input type="text" id="repFilterDateFrom" inputmode="numeric" placeholder="D/M/YYYY" oninput="generateReportContent()" class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs sm:text-sm" dir="ltr" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-800 mb-1">إلى تاريخ</label>
+            <input type="text" id="repFilterDateTo" inputmode="numeric" placeholder="D/M/YYYY" oninput="generateReportContent()" class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs sm:text-sm" dir="ltr" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">النشاط</label>
+            <select id="repFilterType" onchange="generateReportContent()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:text-sm bg-white"><option value="">الكل</option></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الجنسية</label>
+            <select id="repFilterCountry" onchange="generateReportContent()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:text-sm bg-white"><option value="">الكل</option></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الجهة</label>
+            <select id="repFilterWorkplace" onchange="generateReportContent()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:text-sm bg-white"><option value="">الكل</option></select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+          <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700">
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repShowStats" onchange="generateReportContent()" /><span>الملخص الإحصائي</span></label>
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repShowBreakdowns" onchange="handleBreakdownMasterToggle(this.checked)" /><span>التوزيع</span></label>
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repShowTable" checked onchange="generateReportContent()" /><span>الجدول التفصيلي</span></label>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="resetReportFilters()" class="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold px-3 py-2 rounded-lg">إعادة ضبط الفلاتر</button>
+            <button onclick="exportReportToExcel()" class="bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg">تصدير Excel</button>
+            <button onclick="exportReportToWord()" class="bg-blue-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg">تصدير Word</button>
+            <button onclick="window.print()" class="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg">طباعة / PDF</button>
+          </div>
+        </div>
+      </div>
+      <div id="reportPrintArea" class="p-3 sm:p-5 bg-white text-slate-800 space-y-4 flex-1 overflow-auto custom-scrollbar"></div>
+    </div>
+  </div>
+
+  <!-- Batch Modal -->
+  <div id="batchWorkplaceModal" class="hidden fixed inset-0 z-[60] bg-slate-900/75 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 no-print">
+    <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-2xl border border-indigo-300 overflow-hidden my-8">
+      <div class="bg-indigo-50 border-b border-indigo-200 px-6 py-4 flex items-center justify-between">
+        <h3 id="batchFieldModalTitle" class="text-base sm:text-lg font-extrabold text-indigo-950">تعديل خانة في التقرير</h3>
+        <button type="button" onclick="closeBatchWorkplaceModal()" class="text-indigo-900 p-2 rounded-lg">✕</button>
+      </div>
+      <form onsubmit="applyBatchWorkplaceUpdate(event)" class="p-6 space-y-4">
+        <input type="hidden" id="batchFieldKeyInput" value="workplace" />
+        <input type="text" id="batchFieldInput" autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none" />
+        <div id="batchUpdateTraineeDirWrapper">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <input type="checkbox" id="batchUpdateTraineeDir" checked /><span>تحديث دليل المتدربين أيضاً</span>
+          </label>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeBatchWorkplaceModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-bold">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">تطبيق التعديل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5">
+    <span id="toastIcon" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg">تم الحفظ بنجاح</span>
+  </div>
+
+  <!-- Firebase Realtime Sync Module (SDK v13.5.1) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      update,
+      remove,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD4p3bVRkUR8387VDuP7z0KJCYtLyis5-U",
+      authDomain: "data-t-6e388.firebaseapp.com",
+      databaseURL: "https://data-t-6e388-default-rtdb.firebaseio.com",
+      projectId: "data-t-6e388",
+      storageBucket: "data-t-6e388.firebasestorage.app",
+      messagingSenderId: "825235659081",
+      appId: "1:825235659081:web:ca849eed5e6edf14d4e298",
+      measurementId: "G-K8T5ECDW5Y"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const ROOT_PATH = "trainees_statement/v1";
+    const recordsRef = ref(db, `${ROOT_PATH}/recordsById`);
+    const dirRef = ref(db, `${ROOT_PATH}/traineesDirectory`);
+
+    function getActorName() {
+      const el = document.getElementById("teamActorInput");
+      return (el && el.value.trim()) || "team";
+    }
+
+    function setCloudBadge(mode, text) {
+      const badge = document.getElementById("cloudSyncBadge");
+      if (!badge) return;
+      const styles = {
+        online: "bg-emerald-100 text-emerald-900",
+        syncing: "bg-amber-100 text-amber-900",
+        offline: "bg-rose-100 text-rose-900"
+      };
+      const dots = {
+        online: "bg-emerald-600",
+        syncing: "bg-amber-500 animate-pulse",
+        offline: "bg-rose-600"
+      };
+      badge.className = `inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${styles[mode] || styles.syncing}`;
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full ${dots[mode] || dots.syncing}"></span><span>${text}</span>`;
+    }
+
+    window.cloudBridge = {
+      async upsertRecord(record) {
+        if (!record || !record.id || window.__isApplyingRemoteCloud) return;
+        setCloudBadge("syncing", "جاري المزامنة...");
+        try {
+          await update(ref(db, `${ROOT_PATH}/recordsById/${record.id}`), {
+            ...record,
+            updatedAt: Date.now(),
+            updatedBy: getActorName()
+          });
+          setCloudBadge("online", "متصل بالسحابة");
+        } catch (err) {
+          console.error("Firebase upsertRecord error:", err);
+          setCloudBadge("offline", "أوفلاين - محفوظ محلياً");
+        }
+      },
+
+      async deleteRecord(id) {
+        if (!id || window.__isApplyingRemoteCloud) return;
+        setCloudBadge("syncing", "جاري الحذف...");
+        try {
+          await remove(ref(db, `${ROOT_PATH}/recordsById/${id}`));
+          setCloudBadge("online", "متصل بالسحابة");
+        } catch (err) {
+          console.error("Firebase deleteRecord error:", err);
+          setCloudBadge("offline", "أوفلاين - محفوظ محلياً");
+        }
+      },
+
+      async clearAllRecords() {
+        if (window.__isApplyingRemoteCloud) return;
+        setCloudBadge("syncing", "جاري المسح...");
+        try {
+          await set(recordsRef, null);
+          setCloudBadge("online", "متصل بالسحابة");
+        } catch (err) {
+          console.error("Firebase clearAllRecords error:", err);
+          setCloudBadge("offline", "أوفلاين - محفوظ محلياً");
+        }
+      },
+
+      async syncAll(recordsList, directoryObj) {
+        if (window.__isApplyingRemoteCloud) return;
+        setCloudBadge("syncing", "جاري رفع الكل...");
+        try {
+          const mapObj = {};
+          const now = Date.now();
+          const actor = getActorName();
+          (recordsList || []).forEach((r) => {
+            if (r && r.id) {
+              mapObj[r.id] = { ...r, updatedAt: r.updatedAt || now, updatedBy: actor };
+            }
+          });
+          await Promise.all([
+            set(recordsRef, Object.keys(mapObj).length ? mapObj : null),
+            set(dirRef, directoryObj || {})
+          ]);
+          setCloudBadge("online", "متصل بالسحابة");
+          window.showToast?.("تمت مزامنة جميع البيانات مع Firebase");
+        } catch (err) {
+          console.error("Firebase syncAll error:", err);
+          setCloudBadge("offline", "تعذر الاتصال بـ Firebase");
+          window.showToast?.("تعذر المزامنة مع السحابة؛ البيانات محفوظة محلياً", true);
+        }
+      },
+
+      startListeners() {
+        onValue(
+          recordsRef,
+          (snap) => {
+            const val = snap.val();
+            const remoteList = val && typeof val === "object" ? Object.values(val).filter(Boolean) : [];
+            window.applyRemoteRecordsFromCloud?.(remoteList);
+            setCloudBadge("online", "متصل بالسحابة");
+          },
+          (err) => {
+            console.error("Firebase records listener error:", err);
+            setCloudBadge("offline", "أوفلاين - محفوظ محلياً");
+          }
+        );
+
+        onValue(
+          dirRef,
+          (snap) => {
+            const val = snap.val();
+            if (val && typeof val === "object") {
+              window.applyRemoteDirectoryFromCloud?.(val);
+            }
+          }
+        );
+      }
+    };
+
+    window.cloudBridge.startListeners();
+  </script>
+
+  <!-- Core App Logic -->
+  <script>
+    const STORAGE_KEY = 'trainees_statement_records_v1';
+    const TRAINEES_DB_KEY = 'trainees_directory_v1';
+
+    let printOrientation = 'landscape';
+    let tableZoom = 100;
+    let reportZoom = 100;
+    let activeQuickPeriod = '';
+    window.__isApplyingRemoteCloud = false;
+
+    const INITIAL_TRAINEES_DB = {
+      "م./ سارة محمود حسن": "هيئة الطاقة الذرية - المركز القومي لبحوث وتكنولوجيا الاشعاع",
+      "محمود شعبان": "هيئة المحطات النووية",
+      "احمد سمير العش": "هيئة المحطات النووية",
+      "د./ أماني مصطفى جودة": "هيئة الطاقة الذرية - مركز البحوث النووية",
+      "م./ تامر مصطفى محمد حافظ": "هيئة الطاقة الذرية - مركز المعامل الحارة"
+    };
+
+    let records = [];
+    let traineesDirectory = { ...INITIAL_TRAINEES_DB };
+    let __idCounter = 1;
+
+    function generateRecordId() {
+      return `tr_${Date.now().toString(36)}_${(__idCounter++).toString(36)}`;
+    }
+
+    function ensureRecordIds() {
+      if (!Array.isArray(records)) records = [];
+      records.forEach((r) => {
+        if (!r || typeof r !== 'object') return;
+        if (!r.id) r.id = generateRecordId();
+        if (!r.traineeName && r.candidateName) r.traineeName = r.candidateName;
+      });
+    }
+
+    window.applyRemoteRecordsFromCloud = function(remoteList) {
+      window.__isApplyingRemoteCloud = true;
+      try {
+        // لو السحابة فارغة تماماً وفيه بيانات محلية، لا نمسح المحلي تلقائياً (نترك للمستخدم زر مزامنة الكل)
+        if ((!remoteList || remoteList.length === 0) && records.length > 0) {
+          return;
+        }
+        records = (remoteList || []).map(r => ({
+          ...r,
+          id: r.id || generateRecordId(),
+          startDate: r.startDate ? normalizeToDDMMYYYY(r.startDate) : '',
+          endDate: r.endDate ? normalizeToDDMMYYYY(r.endDate) : '',
+          procedure: r.procedure ? normalizeSupervisors(r.procedure) : ''
+        }));
+        sortRecordsChronologicallyAsc();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        refreshProjectDatalist();
+        updateStats();
+        renderTable();
+      } finally {
+        window.__isApplyingRemoteCloud = false;
+      }
+    };
+
+    window.applyRemoteDirectoryFromCloud = function(remoteDir) {
+      window.__isApplyingRemoteCloud = true;
+      try {
+        traineesDirectory = { ...INITIAL_TRAINEES_DB, ...remoteDir };
+        localStorage.setItem(TRAINEES_DB_KEY, JSON.stringify(traineesDirectory));
+      } finally {
+        window.__isApplyingRemoteCloud = false;
+      }
+    };
+
+    function syncLocalToCloudNow() {
+      if (!window.cloudBridge) return showToast('مزامنة السحابة غير جاهزة بعد', true);
+      ensureRecordIds();
+      saveToStorage({ skipCloud: true });
+      window.cloudBridge.syncAll(records, traineesDirectory);
+    }
+
+    function saveToStorage(options = {}) {
+      ensureRecordIds();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      localStorage.setItem(TRAINEES_DB_KEY, JSON.stringify(traineesDirectory));
+      refreshProjectDatalist();
+      updateStats();
+
+      if (options.skipCloud || window.__isApplyingRemoteCloud || !window.cloudBridge) return;
+      if (options.deletedId) {
+        window.cloudBridge.deleteRecord(options.deletedId);
+      } else if (options.clearedAll) {
+        window.cloudBridge.clearAllRecords();
+      } else if (options.record) {
+        window.cloudBridge.upsertRecord(options.record);
+      } else {
+        window.cloudBridge.syncAll(records, traineesDirectory);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      refreshProjectDatalist();
+      resetForm();
+      renderTable();
+    });
+
+    function loadFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) records = JSON.parse(saved);
+        ensureRecordIds();
+        const savedDir = localStorage.getItem(TRAINEES_DB_KEY);
+        if (savedDir) traineesDirectory = { ...INITIAL_TRAINEES_DB, ...JSON.parse(savedDir) };
+        sortRecordsChronologicallyAsc();
+      } catch (e) {
+        records = [];
+      }
+    }
+
+    // بقية الدوال الأساسية (الحفظ، التعديل، الحذف، الاستيراد، التصدير، التقرير)
+    function refreshProjectDatalist() {
+      const projects = [...new Set(records.map(r => (r.projectNumber || '').trim()).filter(Boolean))].sort();
+      const el = document.getElementById('projectsDatalist');
+      if (el) el.innerHTML = projects.map(p => `<option value="${escapeHtml(p)}">`).join('');
+    }
+
+    function normalizeArabic(text) {
+      return String(text || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ٟ]/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function normalizeAsciiDigits(str) {
+      return String(str || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+    }
+
+    function sanitizeCodeValue(v) {
+      return String(v || '').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0)).toUpperCase().replace(/[^\p{L}\p{Nd}]/gu, '');
+    }
+
+    function sanitizeCodeInput(el) { el.value = sanitizeCodeValue(el.value); }
+
+    const SUPERVISOR_SPLIT_RE = /[،؛;\n\r]+/;
+    function splitSupervisors(v) {
+      const seen = new Set();
+      return String(v || '').split(SUPERVISOR_SPLIT_RE).map(x => x.trim()).filter(x => {
+        if (!x) return false;
+        const k = normalizeArabic(x);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+    function normalizeSupervisors(v) { return splitSupervisors(v).join('، '); }
+
+    function extractSalutation(name) {
+      const raw = String(name || '');
+      const m = raw.match(/^\s*(mr|mrs|ms|miss)\s*(?:[.\/]+\s*|\s+)/i);
+      if (!m) return { title: '', name: raw.trim() };
+      const t = m[1].toLowerCase();
+      return { title: t === 'mr' ? 'MR' : 'MS', name: raw.slice(m[0].length).trim() };
+    }
+
+    function traineeDisplayName(rec) {
+      const t = rec && rec.traineeTitle ? rec.traineeTitle + ' ' : '';
+      return t + String((rec && rec.traineeName) || '');
+    }
+
+    function parseComparableDate(val, isEnd = false) {
+      if (!val) return null;
+      const str = normalizeAsciiDigits(String(val)).trim();
+      const dmy = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+      if (dmy) return new Date(+dmy[3], +dmy[2] - 1, +dmy[1], isEnd ? 23 : 0, isEnd ? 59 : 0, isEnd ? 59 : 0);
+      return null;
+    }
+
+    function normalizeToDDMMYYYY(val) {
+      if (!val) return '';
+      const d = parseComparableDate(val, false);
+      if (d && !isNaN(d)) return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+      return String(val).trim();
+    }
+
+    function compareRecordsByDateAsc(a, b) {
+      const da = parseComparableDate(a?.startDate, false) || parseComparableDate(a?.endDate, false);
+      const db = parseComparableDate(b?.startDate, false) || parseComparableDate(b?.endDate, false);
+      if (da && db) return da - db;
+      return da ? -1 : db ? 1 : 0;
+    }
+
+    function sortRecordsChronologicallyAsc() {
+      records.sort(compareRecordsByDateAsc);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = message;
+      document.getElementById('toastIcon').className = `w-2.5 h-2.5 rounded-full ${isError ? 'bg-rose-400' : 'bg-emerald-400'}`;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+    }
+
+    function supervisorWidgetHTML(hiddenAttrs, value) {
+      return `<input type="text" ${hiddenAttrs} value="${escapeHtml(value || '')}" placeholder="افصل بين المشرفين بـ ( ، )" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none" />`;
+    }
+
+    function createTraineeHTML(index, data = {}) {
+      return `
+        <div class="trainee-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-6">
+              <label class="block text-xs font-bold text-slate-700 mb-1">إسم المتدرب *</label>
+              <div class="flex gap-2">
+                <select name="traineeTitle" dir="ltr" class="w-[78px] rounded-lg border border-slate-300 bg-white px-2 py-2.5 text-sm font-bold">
+                  <option value="" ${!data.traineeTitle ? 'selected' : ''}>—</option>
+                  <option value="MR" ${data.traineeTitle === 'MR' ? 'selected' : ''}>MR</option>
+                  <option value="MS" ${data.traineeTitle === 'MS' ? 'selected' : ''}>MS</option>
+                </select>
+                <input type="text" name="traineeName" required value="${escapeHtml(data.traineeName || '')}" class="flex-1 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-semibold" />
+              </div>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">الجنسية *</label>
+              <input type="text" name="country" required value="${escapeHtml(data.country || '')}" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
+            </div>
+            <div class="md:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 mb-1">الجهة</label>
+              <input type="text" name="workplace" value="${escapeHtml(data.workplace || '')}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm" />
+            </div>
+            <div class="md:col-span-12">
+              <label class="block text-xs font-bold text-slate-700 mb-1">تحت اشراف</label>
+              <input type="text" name="procedure" value="${escapeHtml(data.procedure || '')}" placeholder="افصل بين المشرفين بـ ( ، )" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm" />
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function addTraineeBlock(data = {}) {
+      const c = document.getElementById('traineesContainer');
+      c.insertAdjacentHTML('beforeend', createTraineeHTML(c.children.length, data));
+    }
+
+    function resetForm() {
+      document.getElementById('traineeForm').reset();
+      document.getElementById('editIndex').value = '-1';
+      document.getElementById('formTitle').textContent = 'إضافة سجل جديد في بيان المتدربين';
+      document.getElementById('submitBtnText').textContent = 'حفظ وإضافة للجدول';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      const c = document.getElementById('traineesContainer');
+      c.innerHTML = '';
+      addTraineeBlock();
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const editIndex = parseInt(document.getElementById('editIndex').value, 10);
+      const activityType = document.getElementById('activityType').value.trim();
+      const activityName = document.getElementById('activityName').value.trim();
+      const startDate = normalizeToDDMMYYYY(document.getElementById('startDate').value.trim());
+      const endDate = normalizeToDDMMYYYY(document.getElementById('endDate').value.trim());
+      const projectNumber = sanitizeCodeValue(document.getElementById('projectNumber').value);
+
+      const cards = document.querySelectorAll('.trainee-card');
+      const newEntries = [];
+      cards.forEach(card => {
+        const parsed = extractSalutation(card.querySelector('input[name="traineeName"]').value);
+        const traineeName = parsed.name;
+        const traineeTitle = card.querySelector('select[name="traineeTitle"]').value || parsed.title || '';
+        const country = card.querySelector('input[name="country"]').value.trim();
+        const workplace = card.querySelector('input[name="workplace"]').value.trim();
+        const procedure = normalizeSupervisors(card.querySelector('input[name="procedure"]').value);
+        if (traineeName) traineesDirectory[traineeName] = workplace;
+        newEntries.push({ id: generateRecordId(), activityType, activityName, startDate, endDate, projectNumber, traineeName, traineeTitle, country, workplace, procedure });
+      });
+
+      if (editIndex >= 0 && editIndex < records.length) {
+        const prev = records[editIndex];
+        const updated = { ...newEntries[0], id: prev.id || generateRecordId() };
+        records[editIndex] = updated;
+        sortRecordsChronologicallyAsc();
+        saveToStorage({ record: updated });
+        showToast('تم حفظ التعديلات ومزامنتها');
+      } else {
+        records.push(...newEntries);
+        sortRecordsChronologicallyAsc();
+        saveToStorage({ record: newEntries[0] });
+        showToast(`تمت إضافة ${newEntries.length} سجل ومزامنته`);
+      }
+
+      resetForm();
+      renderTable();
+    }
+
+    function deleteRecord(index) {
+      if (!confirm('هل أنت متأكد من حذف هذا السجل؟')) return;
+      const target = records[index];
+      const deletedId = target?.id;
+      records.splice(index, 1);
+      saveToStorage({ deletedId });
+      renderTable();
+      showToast('تم حذف السجل', true);
+    }
+
+    function clearAllRecords() {
+      if (!records.length || !confirm('سيتم مسح جميع السجلات. هل تريد المتابعة؟')) return;
+      records = [];
+      saveToStorage({ clearedAll: true });
+      resetForm();
+      renderTable();
+      showToast('تم مسح جميع السجلات', true);
+    }
+
+    function updateStats() {
+      document.getElementById('statTotal').textContent = records.length;
+      document.getElementById('statCountries').textContent = new Set(records.map(r => (r.country || '').trim()).filter(Boolean)).size;
+      document.getElementById('statPrograms').textContent = new Set(records.map(r => normalizeArabic(r.activityName || '')).filter(Boolean)).size;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('recordsTableBody');
+      const query = normalizeArabic(document.getElementById('searchInput').value.trim());
+      const field = document.getElementById('searchFieldSelect').value;
+
+      const filtered = records
+        .map((rec, originalIndex) => ({ rec, originalIndex }))
+        .filter(({ rec }) => !query || (field === 'all' ? Object.values(rec).some(v => normalizeArabic(v).includes(query)) : normalizeArabic(rec[field]).includes(query)));
+
+      document.getElementById('filteredCountBadge').textContent = `${filtered.length} سجل`;
+      updateStats();
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-12 text-center text-slate-400">لا توجد سجلات لعرضها</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(({ rec, originalIndex }, idx) => `
+        <tr class="hover:bg-blue-50/40">
+          <td class="py-2.5 px-3 text-center font-bold text-slate-500 border-l border-slate-100">${idx + 1}</td>
+          <td class="py-2.5 px-3 border-l border-slate-100">${escapeHtml(rec.activityType || '-')}</td>
+          <td class="py-2.5 px-3 font-semibold border-l border-slate-100">${escapeHtml(rec.activityName || '-')}</td>
+          <td class="py-2.5 px-3 text-center border-l border-slate-100">${escapeHtml(rec.startDate || '-')}</td>
+          <td class="py-2.5 px-3 text-center border-l border-slate-100">${escapeHtml(rec.endDate || '-')}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-indigo-800 border-l border-slate-100">${escapeHtml(rec.projectNumber || '-')}</td>
+          <td class="py-2.5 px-3 font-bold border-l border-slate-100">${escapeHtml(traineeDisplayName(rec))}</td>
+          <td class="py-2.5 px-3 text-center text-blue-900 font-semibold border-l border-slate-100">${escapeHtml(rec.country || '-')}</td>
+          <td class="py-2.5 px-3 border-l border-slate-100">${escapeHtml(rec.workplace || '-')}</td>
+          <td class="py-2.5 px-3 border-l border-slate-100">${escapeHtml(rec.procedure || '-')}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <button onclick="openQuickEditModal(${originalIndex})" class="px-2 py-1 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">تعديل</button>
+            <button onclick="deleteRecord(${originalIndex})" class="px-2 py-1 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">حذف</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function openQuickEditModal(index) {
+      const r = records[index];
+      if (!r) return;
+      document.getElementById('qeIndex').value = index;
+      document.getElementById('qeActivityType').value = r.activityType || '';
+      document.getElementById('qeActivityName').value = r.activityName || '';
+      document.getElementById('qeStartDate').value = r.startDate || '';
+      document.getElementById('qeEndDate').value = r.endDate || '';
+      document.getElementById('qeProjectNumber').value = r.projectNumber || '';
+      document.getElementById('qeTraineeName').value = r.traineeName || '';
+      document.getElementById('qeTraineeTitle').value = r.traineeTitle || '';
+      document.getElementById('qeCountry').value = r.country || '';
+      document.getElementById('qeWorkplace').value = r.workplace || '';
+      document.getElementById('qeProcedureWidgetHost').innerHTML = supervisorWidgetHTML('id="qeProcedure"', r.procedure || '');
+      document.getElementById('quickEditModal').classList.remove('hidden');
+    }
+
+    function closeQuickEditModal() { document.getElementById('quickEditModal').classList.add('hidden'); }
+
+    function saveQuickEdit(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('qeIndex').value, 10);
+      const prev = records[idx];
+      const parsed = extractSalutation(document.getElementById('qeTraineeName').value);
+      const updated = {
+        id: prev.id || generateRecordId(),
+        activityType: document.getElementById('qeActivityType').value.trim(),
+        activityName: document.getElementById('qeActivityName').value.trim(),
+        startDate: normalizeToDDMMYYYY(document.getElementById('qeStartDate').value.trim()),
+        endDate: normalizeToDDMMYYYY(document.getElementById('qeEndDate').value.trim()),
+        projectNumber: sanitizeCodeValue(document.getElementById('qeProjectNumber').value),
+        traineeName: parsed.name,
+        traineeTitle: document.getElementById('qeTraineeTitle').value || parsed.title,
+        country: document.getElementById('qeCountry').value.trim(),
+        workplace: document.getElementById('qeWorkplace').value.trim(),
+        procedure: normalizeSupervisors(document.getElementById('qeProcedure').value)
+      };
+      records[idx] = updated;
+      sortRecordsChronologicallyAsc();
+      saveToStorage({ record: updated });
+      closeQuickEditModal();
+      renderTable();
+      showToast('تم حفظ التعديل السريع ومزامنته');
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), records, traineesDirectory }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `نسخة_احتياطية_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackupJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const parsed = JSON.parse(ev.target.result);
+        if (!Array.isArray(parsed.records)) return showToast('ملف JSON غير صالح', true);
+        records = parsed.records.map(r => ({ ...r, id: r.id || generateRecordId() }));
+        if (parsed.traineesDirectory) traineesDirectory = { ...INITIAL_TRAINEES_DB, ...parsed.traineesDirectory };
+        sortRecordsChronologicallyAsc();
+        saveToStorage();
+        renderTable();
+        showToast('تمت الاستعادة والمزامنة');
+      };
+      reader.readAsText(file);
+    }
+
+    function importExcel(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        const imported = rows.slice(1).filter(r => r.some(Boolean)).map(r => {
+          const p = extractSalutation(r[6] || '');
+          return {
+            id: generateRecordId(),
+            activityType: String(r[1] || '').trim(),
+            activityName: String(r[2] || '').trim(),
+            startDate: normalizeToDDMMYYYY(r[3] || ''),
+            endDate: normalizeToDDMMYYYY(r[4] || ''),
+            projectNumber: sanitizeCodeValue(r[5] || ''),
+            traineeName: p.name,
+            traineeTitle: p.title,
+            country: String(r[7] || '').trim(),
+            workplace: String(r[8] || '').trim(),
+            procedure: normalizeSupervisors(r[9] || '')
+          };
+        });
+        records.push(...imported);
+        sortRecordsChronologicallyAsc();
+        saveToStorage();
+        renderTable();
+        showToast(`تم استيراد ${imported.length} سجل`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function exportToExcel() {
+      if (!records.length) return showToast('لا توجد بيانات', true);
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('بيان المتدربين');
+      ws.views = [{ rightToLeft: true }];
+      ws.addRow(['م', 'النشاط', 'الموضوع', 'تاريخ البدء', 'تاريخ الإنتهاء', 'كود', 'إسم المتدرب', 'الجنسية', 'الجهة', 'تحت اشراف']);
+      records.forEach((r, i) => ws.addRow([i + 1, r.activityType, r.activityName, r.startDate, r.endDate, r.projectNumber, traineeDisplayName(r), r.country, r.workplace, r.procedure]));
+      const buf = await wb.xlsx.writeBuffer();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = `بيان_المتدربين_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      a.click();
+    }
+
+    function exportTableToWord() {
+      if (!records.length) return showToast('لا توجد بيانات', true);
+      const rows = records.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.activityType)}</td><td>${escapeHtml(r.activityName)}</td><td>${escapeHtml(r.startDate)}</td><td>${escapeHtml(r.endDate)}</td><td>${escapeHtml(r.projectNumber)}</td><td>${escapeHtml(traineeDisplayName(r))}</td><td>${escapeHtml(r.country)}</td><td>${escapeHtml(r.workplace)}</td><td>${escapeHtml(r.procedure)}</td></tr>`).join('');
+      const html = `<html xmlns:w="urn:schemas-microsoft-com:office:word" dir="rtl"><meta charset="utf-8"><style>@page{size:29.7cm 21cm;mso-page-orientation:landscape;}table{border-collapse:collapse;width:100%}th,td{border:1px solid #64748b;padding:4px}</style><table><tr><th>م</th><th>النشاط</th><th>الموضوع</th><th>تاريخ البدء</th><th>تاريخ الإنتهاء</th><th>كود</th><th>إسم المتدرب</th><th>الجنسية</th><th>الجهة</th><th>تحت اشراف</th></tr>${rows}</table></html>`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+      a.download = `بيان_المتدربين_${new Date().toISOString().slice(0, 10)}.doc`;
+      a.click();
+    }
+
+    function openReportModal() { document.getElementById('reportModal').classList.remove('hidden'); generateReportContent(); }
+    function closeReportModal() { document.getElementById('reportModal').classList.add('hidden'); }
+    function generateReportContent() {
+      const title = document.getElementById('repTitleInput').value.trim() || 'تقرير بيان المتدربين';
+      const rows = records.map((r, i) => `<tr><td class="border p-2 text-center">${i + 1}</td><td class="border p-2">${escapeHtml(r.activityName)}</td><td class="border p-2">${escapeHtml(traineeDisplayName(r))}</td><td class="border p-2">${escapeHtml(r.country)}</td><td class="border p-2">${escapeHtml(r.workplace)}</td><td class="border p-2 text-center">${escapeHtml(r.startDate)}</td><td class="border p-2 text-center">${escapeHtml(r.endDate)}</td></tr>`).join('');
+      document.getElementById('reportPrintArea').innerHTML = `<h3 class="text-lg font-extrabold text-center mb-3">${escapeHtml(title)} (${records.length} سجل)</h3><table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-900 text-white"><th class="p-2">م</th><th class="p-2">الموضوع</th><th class="p-2">المتدرب</th><th class="p-2">الجنسية</th><th class="p-2">الجهة</th><th class="p-2">البدء</th><th class="p-2">الإنتهاء</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    function exportReportToExcel() { exportToExcel(); }
+    function exportReportToWord() { exportTableToWord(); }
+  </script>
+</body>
+</html>
